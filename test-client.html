@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Finance Dashboard API Tester</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0f0f0f; color: #e0e0e0; padding: 20px; }
+    h1 { color: #4fc3f7; margin-bottom: 20px; font-size: 18px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 16px; }
+    .card h2 { color: #81c784; font-size: 13px; margin-bottom: 12px; text-transform: uppercase; }
+    label { font-size: 11px; color: #aaa; display: block; margin-bottom: 4px; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%; padding: 7px 10px; background: #111; border: 1px solid #444;
+      color: #e0e0e0; border-radius: 4px; font-family: monospace; font-size: 12px;
+    }
+    textarea { height: 80px; resize: vertical; }
+    button {
+      margin-top: 12px; width: 100%; padding: 9px; background: #1565c0;
+      color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px;
+    }
+    button:hover { background: #1976d2; }
+    #token-display { margin-top: 16px; background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 16px; }
+    #token-display h2 { color: #ffb74d; font-size: 13px; margin-bottom: 8px; }
+    #token-val { word-break: break-all; font-size: 11px; color: #aaa; }
+    #response { margin-top: 16px; background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 16px; }
+    #response h2 { font-size: 13px; margin-bottom: 8px; }
+    #response-body { white-space: pre-wrap; font-size: 12px; color: #a5d6a7; max-height: 300px; overflow-y: auto; }
+    .method { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-right: 6px; }
+    .GET { background: #1b5e20; color: #a5d6a7; }
+    .POST { background: #0d47a1; color: #90caf9; }
+    .PATCH { background: #e65100; color: #ffcc80; }
+    .DELETE { background: #b71c1c; color: #ef9a9a; }
+    .endpoint-btn {
+      display: block; width: 100%; text-align: left; background: #111; border: 1px solid #333;
+      color: #e0e0e0; padding: 7px 10px; margin-bottom: 6px; border-radius: 4px;
+      cursor: pointer; font-family: monospace; font-size: 12px;
+    }
+    .endpoint-btn:hover { background: #1e1e1e; border-color: #555; }
+    #status { font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>⚡ Finance Dashboard API Tester</h1>
+
+  <div class="grid">
+    <!-- Login -->
+    <div class="card">
+      <h2>🔐 Login</h2>
+      <label>Email</label>
+      <input id="email" value="admin@finance.com">
+      <label>Password</label>
+      <input id="password" type="password" value="Admin@123">
+      <button onclick="login()">Login & Get Token</button>
+    </div>
+
+    <!-- Custom Request -->
+    <div class="card">
+      <h2>🛠 Custom Request</h2>
+      <label>Method</label>
+      <select id="method">
+        <option>GET</option><option>POST</option><option>PATCH</option><option>DELETE</option>
+      </select>
+      <label>URL</label>
+      <input id="url" value="http://localhost:3000/api/auth/me">
+      <label>Body (JSON, optional)</label>
+      <textarea id="body" placeholder='{"key": "value"}'></textarea>
+      <button onclick="sendRequest()">Send Request</button>
+    </div>
+  </div>
+
+  <!-- Quick Endpoints -->
+  <div class="card" style="margin-top:16px">
+    <h2>⚡ Quick Endpoints (click to fill)</h2>
+    <button class="endpoint-btn" onclick="fill('GET','http://localhost:3000/api/auth/me','')"><span class="method GET">GET</span>/api/auth/me</button>
+    <button class="endpoint-btn" onclick="fill('GET','http://localhost:3000/api/users','')"><span class="method GET">GET</span>/api/users</button>
+    <button class="endpoint-btn" onclick="fill('POST','http://localhost:3000/api/users','{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"analyst\"\n}')"><span class="method POST">POST</span>/api/users</button>
+    <button class="endpoint-btn" onclick="fill('GET','http://localhost:3000/api/records','')"><span class="method GET">GET</span>/api/records</button>
+    <button class="endpoint-btn" onclick="fill('POST','http://localhost:3000/api/records','{\n  \"amount\": 1500,\n  \"type\": \"income\",\n  \"category\": \"Salary\",\n  \"date\": \"2024-06-01\",\n  \"notes\": \"Monthly salary\"\n}')"><span class="method POST">POST</span>/api/records</button>
+    <button class="endpoint-btn" onclick="fill('GET','http://localhost:3000/api/dashboard/summary','')"><span class="method GET">GET</span>/api/dashboard/summary</button>
+    <button class="endpoint-btn" onclick="fill('GET','http://localhost:3000/api/dashboard/categories','')"><span class="method GET">GET</span>/api/dashboard/categories</button>
+    <button class="endpoint-btn" onclick="fill('GET','http://localhost:3000/api/dashboard/trends/monthly','')"><span class="method GET">GET</span>/api/dashboard/trends/monthly</button>
+    <button class="endpoint-btn" onclick="fill('GET','http://localhost:3000/api/dashboard/recent','')"><span class="method GET">GET</span>/api/dashboard/recent</button>
+  </div>
+
+  <!-- Token Display -->
+  <div id="token-display">
+    <h2>🔑 Current Token</h2>
+    <div id="token-val">No token yet — login first</div>
+  </div>
+
+  <!-- Response -->
+  <div id="response">
+    <h2 id="response-title">📨 Response</h2>
+    <div id="status"></div>
+    <pre id="response-body">No request sent yet</pre>
+  </div>
+
+  <script>
+    let token = '';
+
+    async function login() {
+      const res = await fetch('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value })
+      });
+      const data = await res.json();
+      showResponse(res.status, data);
+      if (data.token) {
+        token = data.token;
+        document.getElementById('token-val').textContent = token;
+      }
+    }
+
+    async function sendRequest() {
+      const method = document.getElementById('method').value;
+      const url    = document.getElementById('url').value;
+      const rawBody = document.getElementById('body').value.trim();
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+
+      const opts = { method, headers };
+      if (rawBody && method !== 'GET') opts.body = rawBody;
+
+      try {
+        const res  = await fetch(url, opts);
+        const data = await res.json();
+        showResponse(res.status, data);
+      } catch (e) {
+        document.getElementById('response-body').textContent = 'Error: ' + e.message;
+      }
+    }
+
+    function fill(method, url, body) {
+      document.getElementById('method').value = method;
+      document.getElementById('url').value    = url;
+      document.getElementById('body').value   = body;
+    }
+
+    function showResponse(status, data) {
+      const ok = status >= 200 && status < 300;
+      document.getElementById('status').innerHTML =
+        `<span style="color:${ok ? '#81c784' : '#ef5350'}">Status: ${status}</span>`;
+      document.getElementById('response-body').textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>
